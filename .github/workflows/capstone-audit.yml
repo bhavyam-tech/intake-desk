@@ -1,0 +1,25 @@
+name: Capstone audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['capstone/**', '.github/workflows/capstone-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test --experimental-test-coverage capstone/model.test.mjs
+      - run: |
+          npx --yes lighthouse@12.8.2 https://bhavyam-tech.github.io/intake-desk/capstone/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility --output=json --output-path=./audit.json
+          node -e "const r=require('./audit.json'); if(r.runtimeError) throw Error(r.runtimeError.message); for(const c of Object.values(r.categories)) console.log(c.title,Math.round(c.score*100)); if(r.categories.performance.score<0.85) process.exitCode=1;"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-lighthouse
+          path: audit.json
