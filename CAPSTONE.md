@@ -16,7 +16,7 @@ Student-services coordinators need to route short requests before a specialist c
 - [x] Static frontend and documentation committed to the Pages publishing branch.
 - [x] Rollback documented: revert the capstone release commit on main, wait for Pages deployment, then check the homepage and an existing assignment URL.
 - [x] Keyboard audit improvement: after requesting a suggestion at 375 px width, focus previously stayed on “Suggest a desk”. Focus now moves directly to the desk selector so the operator can immediately correct the prediction. A second Chrome run verified the new focus target and the handoff flow; axe again reported 20 passing rules and zero violations in that state.
-- [ ] Verify the public mobile Lighthouse score.
+- [x] Review the supplied PageSpeed Insights screenshots of the deployed app. Both mobile and desktop screenshots show Performance 100, Accessibility 100, Best Practices 100 and SEO 90. The mobile lab run shows 0.8 s largest contentful paint, 0 ms blocking time and zero layout shift. Desktop largest contentful paint is 0.2 s. No real-user field data was available.
 - [x] Personal reflection reviewed and included below.
 
 ## Reflection
