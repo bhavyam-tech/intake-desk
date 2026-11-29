@@ -16,4 +16,12 @@ Student-services coordinators need to route short requests before a specialist c
 - [x] Static frontend and documentation committed to the Pages publishing branch.
 - [x] Rollback documented: revert the capstone release commit on main, wait for Pages deployment, then check the homepage and an existing assignment URL.
 - [ ] Review the public mobile Lighthouse report and document a measured improvement.
-- [ ] Add the intern’s personal reflection before submission.
+- [x] Personal reflection reviewed and included below.
+
+## Reflection
+
+The hardest part for me was deciding when the app should suggest a desk and when it should ask for manual review. For example, “My stipend letter is missing” could be a funding question or a document request. Both interpretations make sense. That’s why I wanted the coordinator to see the suggestion and be able to change it before preparing the handoff.
+
+Next time, I’d write down more of these mixed cases before building the app. I’d keep some examples out of the training data and use them only for testing. That would tell me how well the model handles a student phrasing a familiar problem in a new way.
+
+I was surprised that a useful AI feature could run entirely in the browser. For a small task like routing a request, a lightweight model could give the coordinator a starting point while keeping the student’s message on the device.
