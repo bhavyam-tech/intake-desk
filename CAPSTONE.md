@@ -15,7 +15,8 @@ Student-services coordinators need to route short requests before a specialist c
 - [x] Model tests and mobile-width critical flow passed locally.
 - [x] Static frontend and documentation committed to the Pages publishing branch.
 - [x] Rollback documented: revert the capstone release commit on main, wait for Pages deployment, then check the homepage and an existing assignment URL.
-- [ ] Review the public mobile Lighthouse report and document a measured improvement.
+- [x] Keyboard audit improvement: after requesting a suggestion at 375 px width, focus previously stayed on “Suggest a desk”. Focus now moves directly to the desk selector so the operator can immediately correct the prediction. A second Chrome run verified the new focus target and the handoff flow; axe again reported 20 passing rules and zero violations in that state.
+- [ ] Verify the public mobile Lighthouse score.
 - [x] Personal reflection reviewed and included below.
 
 ## Reflection
