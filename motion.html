@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182c45">
+  <title>Handoff slip · Intake Desk</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182c45;
+      --quiet: #4c6073;
+      --paper: #fffefa;
+      --line: #a8b3b9;
+      --amber: #f6c65e;
+      --ease: cubic-bezier(.2,.75,.2,1);
+      font: 100%/1.5 "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: #e7ebe9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, textarea, input { font: inherit; }
+    :focus-visible { outline: 3px solid #096aa0; outline-offset: 4px; }
+    header { border-bottom: 1px solid #bac5c8; }
+    .masthead, main { max-width: 65rem; margin: auto; padding-inline: clamp(1rem, 5vw, 3rem); }
+    .masthead { display: flex; align-items: center; justify-content: space-between; min-height: 4.3rem; gap: 1rem; }
+    .brand { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.13rem; font-weight: 750; letter-spacing: -.035em; }
+    .brand-mark { position: relative; display: inline-block; width: 1.55rem; height: 1.7rem; }
+    .brand-mark::before, .brand-mark::after { content: ""; position: absolute; width: 1rem; height: 1.35rem; border-radius: 2px; }
+    .brand-mark::before { left: 0; bottom: 0; background: var(--amber); border: 1px solid var(--ink); }
+    .brand-mark::after { top: 0; right: 0; background: repeating-linear-gradient(0deg,var(--ink) 0 3px, transparent 3px 4px,var(--ink) 4px 7px); border: 2px solid var(--ink); }
+    .mono, .metadata dt, legend, .field-label, .output-label { font-family: "Courier New", monospace; font-weight: 700; }
+    .masthead .mono { color: var(--quiet); font-size: .79rem; }
+    main { padding-block: clamp(1.4rem, 6vh, 4.5rem) 2rem; }
+    .paper { overflow: hidden; background: var(--paper); border: 1px solid #8394a0; border-top: .36rem solid var(--ink); box-shadow: 3px 4px 0 #d0d7d7; }
+    .intro { padding: clamp(1.3rem,4.8vw,3.5rem); padding-bottom: 1.75rem; }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.7rem, 8vw, 5.5rem); font-weight: 500; line-height: 1; letter-spacing: -.06em; margin: 0 0 1.1rem; }
+    .intro p { margin: 0; color: var(--quiet); font-size: 1.05rem; }
+    .metadata { margin: 0; display: grid; grid-template-columns: 1fr 1.4fr 1fr; border-block: 1px solid var(--line); background: #f1f4ef; }
+    .metadata div { padding: .85rem clamp(.9rem,4vw,3rem); }
+    .metadata div + div { border-left: 1px solid var(--line); }
+    .metadata dt, legend, .field-label, .output-label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+    .metadata dt { color: var(--quiet); }
+    .metadata dd { font-weight: 650; margin: .15rem 0 0; }
+    .workspace { display: grid; grid-template-columns: 1.6fr 1fr; }
+    .edit, .simulator { padding: clamp(1.25rem,3.8vw,2.8rem); }
+    .simulator { border-left: 1px dashed var(--line); background: #f7f8f4; }
+    .field-label { display: inline-block; margin-bottom: .65rem; }
+    textarea { min-width: 0; width: 100%; border: 1px solid #81939d; color: var(--ink); border-radius: 3px; padding: .85rem 1rem; line-height: 1.65; background: #fff; min-height: 7rem; resize: vertical; }
+    .help { font-size: .86rem; color: var(--quiet); margin: .4rem 0 1.35rem; }
+    .save { display: inline-grid; position: relative; width: min(100%, 13rem); height: 3.25rem; padding: 0 1rem; border: 1px solid var(--ink); border-radius: .3rem; color: white; background: var(--ink); cursor: pointer; isolation: isolate; transform: translateY(0) scale(1); transition: transform 160ms var(--ease); touch-action: manipulation; }
+    .save::before, .save::after { position: absolute; content: ""; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 180ms var(--ease); }
+    .save::before { background: #255941; }
+    .save::after { background: #833827; }
+    .save[data-state=success]::before, .save[data-state=error]::after { opacity: 1; }
+    @media (hover: hover) { .save:hover:not([aria-disabled=true]) { transform: translateY(-2px); } }
+    .save:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; box-shadow: 0 0 0 4px var(--amber); }
+    .save:active:not([aria-disabled=true]) { transform: translateY(1px) scale(.97); transition-duration: 90ms; }
+    .save[data-state=loading], .save[data-state=success] { cursor: wait; }
+    .save[data-state=empty] { cursor: default; }
+    .face { grid-area: 1/1; display: inline-flex; gap: .6rem; align-items: center; justify-content: center; font-size: .99rem; font-weight: 650; opacity: 0; transform: translateY(5px); transition: opacity 150ms var(--ease), transform 180ms var(--ease); pointer-events: none; }
+    [data-state=idle] .idle, [data-state=empty] .empty, [data-state=loading] .loading, [data-state=success] .success, [data-state=error] .error { opacity: 1; transform: translateY(0); }
+    .icon { position: relative; display: inline-block; width: .98rem; height: .98rem; }
+    .page { border: 1.5px solid; border-radius: 1px; }
+    .page::before { content: ""; position: absolute; inset: 3px 2px auto; height: 1px; background: currentColor; box-shadow: 0 3px currentColor; }
+    .spin { border: 2px solid #92a5b4; border-top-color: white; border-radius: 50%; }
+    [data-state=loading] .spin { animation: rotate .75s linear infinite; }
+    .tick { width: .58rem; height: .92rem; margin-right: .15rem; transform: translateY(-2px) rotate(42deg); border: solid white; border-width: 0 2px 2px 0; }
+    .warning { border: 1px solid; border-radius: 100%; line-height: .83rem; font-size: .73rem; font-style: normal; text-align: center; }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+    fieldset { border: 0; margin: 0; padding: 0; }
+    legend { margin: 0 0 .65rem; padding: 0; }
+    .choice { display: flex; align-items: center; gap: .65rem; min-height: 2.65rem; cursor: pointer; }
+    input[type=radio] { accent-color: var(--ink); width: 1.08rem; height: 1.08rem; margin: 0; }
+    .receipt { margin: 1rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+    .receipt p { color: var(--quiet); margin: .3rem 0 0; overflow-wrap: anywhere; }
+    details { margin-top: 1.15rem; font-size: .92rem; }
+    summary { width: fit-content; cursor: pointer; color: var(--ink); font-weight: 650; padding: .35rem 0; }
+    details p { max-width: 48rem; color: var(--quiet); margin: .4rem 0 0; }
+    @media (max-width: 42rem) {
+      .workspace { grid-template-columns: 1fr; }
+      .simulator { border-left: none; border-top: 1px dashed var(--line); }
+      .metadata div { padding-inline: .75rem; }
+      .metadata dd { font-size: .9rem; }
+    }
+    @media (max-width: 24rem) { .metadata { grid-template-columns: 1fr 1fr; } .metadata div:last-child { grid-column: 1/-1; border-left: 0; border-top: 1px solid var(--line); } }
+    @media (prefers-reduced-motion: reduce) {
+      .save, .save::before, .save::after, .face { transition: none; }
+      .save:hover, .save:active, .face { transform: none !important; }
+      [data-state=loading] .spin { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="masthead"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>Intake Desk</span><span class="mono">Operator tools</span></div></header>
+  <main>
+    <article class="paper" aria-labelledby="title">
+      <div class="intro"><h1 id="title">Handoff slip</h1><p>Leave the next shift a clear action for this request.</p></div>
+      <dl class="metadata">
+        <div><dt>Request</dt><dd>IN–024</dd></div>
+        <div><dt>Category</dt><dd>Documents</dd></div>
+        <div><dt>Assigned to</dt><dd>Intake team</dd></div>
+      </dl>
+      <div class="workspace">
+        <section class="edit" aria-label="Edit handoff">
+          <label class="field-label" for="note">Handoff note</label>
+          <textarea id="note" maxlength="280" aria-describedby="note-help">Check that the revised transcript arrived before closing the request.</textarea>
+          <p class="help" id="note-help">Up to 280 characters. This demo keeps the handoff in memory.</p>
+          <button type="button" class="save" id="save" data-state="idle" aria-label="Save handoff">
+            <span class="face idle" aria-hidden="true"><i class="icon page"></i>Save handoff</span>
+            <span class="face empty" aria-hidden="true">Enter a note first</span>
+            <span class="face loading" aria-hidden="true"><i class="icon spin"></i>Saving handoff</span>
+            <span class="face success" aria-hidden="true"><i class="icon tick"></i>Handoff saved</span>
+            <span class="face error" aria-hidden="true"><i class="icon warning">!</i>Retry save</span>
+          </button>
+        </section>
+        <aside class="simulator" aria-label="Demo controls and result">
+          <fieldset><legend>Simulate next save</legend>
+            <label class="choice"><input type="radio" name="outcome" id="normal" checked>Success</label>
+            <label class="choice"><input type="radio" name="outcome" id="failure">Connection failure once</label>
+          </fieldset>
+          <div class="receipt"><span class="output-label">Save receipt</span><p id="receipt" role="status" aria-atomic="true">Ready for your first save.</p></div>
+        </aside>
+      </div>
+    </article>
+    <details><summary>Motion and timing</summary><p>The press settles in 90 ms for immediate feedback. Labels fade and shift over 150–180 ms with an ease-out curve. Their shared grid cell keeps the button width fixed. The 900 ms simulated request makes the loading state repeatable. A successful save stays visible for 1.4 seconds. Reduced motion preserves every label and status message.</p></details>
+  </main>
+  <script>
+    (() => {
+      const save = document.getElementById("save");
+      const note = document.getElementById("note");
+      const normal = document.getElementById("normal");
+      const failure = document.getElementById("failure");
+      const receipt = document.getElementById("receipt");
+      const labels = {
+        idle: "Save handoff", empty: "Enter a note first", loading: "Saving handoff",
+        success: "Handoff saved", error: "Retry save"
+      };
+      let resetTimer;
+      let savedNote = "";
+      let revision = 0;
+
+      function render(state) {
+        save.dataset.state = state;
+        save.setAttribute("aria-label", labels[state]);
+        save.setAttribute("aria-disabled", String(state === "loading" || state === "success" || state === "empty"));
+        const busy = state === "loading";
+        note.readOnly = busy;
+        normal.disabled = busy;
+        failure.disabled = busy;
+      }
+
+      function reset() {
+        clearTimeout(resetTimer);
+        render(note.value.trim() ? "idle" : "empty");
+      }
+
+      note.addEventListener("input", () => {
+        if (save.dataset.state !== "loading") reset();
+      });
+
+      save.addEventListener("click", () => {
+        if (save.getAttribute("aria-disabled") === "true") return;
+        const draft = note.value.trim();
+        if (!draft) { reset(); return; }
+        clearTimeout(resetTimer);
+        const shouldFail = failure.checked;
+        render("loading");
+        receipt.textContent = "Saving the handoff for IN–024…";
+        setTimeout(() => {
+          if (shouldFail) {
+            normal.checked = true;
+            render("error");
+            receipt.textContent = "Connection interrupted. Your draft is here. Retry to save it.";
+            return;
+          }
+          savedNote = draft;
+          revision += 1;
+          render("success");
+          receipt.textContent = "Saved revision " + revision + " · " + savedNote;
+          resetTimer = setTimeout(reset, 1400);
+        }, 900);
+      });
+      reset();
+    })();
+  </script>
+</body>
+</html>

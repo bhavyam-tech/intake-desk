@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contour press · Relief bench</title>
+<style>
+:root{font:16px/1.5 "Segoe UI",Arial,sans-serif;color:#18281d;background:#f5f3e9}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,select{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #8d350b;outline-offset:4px}
+header,main{width:min(1240px,92%);margin:auto}header{padding:1.1rem 0;border-bottom:1px solid #b7bead;display:flex;justify-content:space-between;align-items:center;gap:1rem}.brand{display:flex;gap:.65rem;align-items:center;font-weight:750}.stamp{height:1.65rem;width:1.65rem;background:repeating-linear-gradient(135deg,#263d2a 0 2px,transparent 2px 5px);border:2px solid #263d2a;border-radius:50%}header span:last-child,.meta{font: .84rem/1.5 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+main{padding:clamp(1.7rem,5vw,4rem) 0 2rem}.intro{display:flex;align-items:end;justify-content:space-between;gap:2rem;margin-bottom:1.5rem}h1{margin:0;font:500 clamp(3rem,7.4vw,6.9rem)/.95 Georgia,serif;letter-spacing:-.065em}p{margin:.5rem 0}.intro p{max-width:29em;line-height:1.55}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,28%);border:1px solid #9ca895;border-radius:.8rem;overflow:hidden;background:#fbfaf4}.view{isolation:isolate;position:relative;min-height:360px;height:clamp(360px,48vw,540px);background:radial-gradient(ellipse at 50% 70%,#c4cdb6,transparent 58%),#e9ebdc}.canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}.canvas:active{cursor:grabbing}.canvas[hidden]{display:none}.label{position:absolute;z-index:2;left:1rem;top:.8rem;padding:.28rem .5rem;background:#fbfaf4e6;border:1px solid #a6b29c;border-radius:.3rem;color:#273c2a;font: .8rem/1.4 ui-monospace,monospace}.panel{border-left:1px solid #aec0a5;padding:clamp(1.15rem,2.6vw,2rem);display:grid;align-content:center;gap:1.35rem}h2{font:600 1.7rem/1.2 Georgia,serif;margin:0}.field{display:grid;gap:.46rem}.field label{font-weight:650}.range-label{display:flex;justify-content:space-between;align-items:baseline}.range-label output{font: .88rem/1 ui-monospace,monospace}input[type=range]{width:100%;accent-color:#365d45;margin:0;min-height:28px}select,button{color:inherit;background:#f5f5e9;border:1px solid #82917a;border-radius:.4rem;min-height:44px;padding:.48rem .8rem}.reset{background:#273d2d;color:#fff;border-color:#273d2d;font-weight:650}
+.notes{display:grid;grid-template-columns:1fr auto;gap:1rem;margin-top:1rem;align-items:start}.notes p{margin:0}.notes details{max-width:44ch}.notes summary{cursor:pointer;font-weight:600}.notes details p{margin-top:.5rem}
+@media(max-width:750px){.intro{display:block}.intro p{margin-top:1rem}.bench{grid-template-columns:1fr}.view{height:clamp(260px,78vw,410px);min-height:260px}.panel{border:0;border-top:1px solid #a9b69f;grid-template-columns:1fr 1fr;gap:1rem}.panel h2{grid-column:1/-1}.notes{display:block}.notes details{margin-top:.7rem}header span:last-child{font-size:.78rem}}
+@media(max-width:420px){.panel{grid-template-columns:1fr}header{align-items:start}}
+</style>
+</head>
+<body>
+<header><div class="brand"><i aria-hidden="true" class="stamp"></i>Contour Press</div><span>Campus print studio</span></header>
+<main><div class="intro"><h1>Relief bench</h1><p>Shape a landscape plate before it goes to press. Adjust the relief, turn the block and compare how three inks catch the ridgelines.</p></div>
+<section class="bench" aria-label="Relief configurator">
+<div class="view" id="view"><span id="renderMode" class="label">Plate preview</span><canvas id="still" class="canvas" role="img" aria-label="Rendered landscape printing plate"></canvas><canvas id="stage" class="canvas" hidden role="img" aria-label="Interactive 3D relief plate. Use the rotation slider or drag horizontally."></canvas></div>
+<div class="panel"><h2>Plate settings</h2>
+<div class="field"><label for="ink">Printing ink</label><select id="ink"><option value="fern">Fern green</option><option value="clay">Burnt sienna</option><option value="blue">Prussian blue</option></select></div>
+<div class="field"><div class="range-label"><label for="depth">Relief depth</label><output for="depth" id="depthOut">70%</output></div><input type="range" id="depth" min="20" max="100" step="1" value="70"></div>
+<div class="field"><div class="range-label"><label for="turn">Rotation</label><output for="turn" id="turnOut">−32°</output></div><input type="range" id="turn" min="-180" max="180" step="1" value="-32"></div>
+<button type="button" class="reset" id="reset">Reset plate</button></div></section>
+<div class="notes"><p>Drag across the plate to rotate. All settings also work with a keyboard.</p><details><summary>Rendering notes</summary><p>One indexed mesh uses 2,048 surface triangles and 256 skirt triangles. No model, textures or libraries are downloaded. The page draws on change and caps pixel density at 1.5×. Reduced-motion and data-saving modes get a still rendering that updates with the controls. A future version could export a printable height map.</p></details></div>
+<noscript>The plate configurator needs JavaScript. Its surface is a procedural two-ridge landscape printed in fern, sienna or blue ink.</noscript>
+</main>
+<script type="x-shader/x-vertex" id="vertex">
+attribute vec3 a_point;
+attribute vec3 a_normal;
+uniform float u_yaw;
+uniform float u_depth;
+uniform vec2 u_scale;
+varying vec3 v_normal;
+varying float v_height;
+void main(){
+  float c=cos(u_yaw),s=sin(u_yaw);
+  vec3 p=a_point;
+  if(p.y>0.0) p.y*=u_depth;
+  vec2 rotated=vec2(c*p.x+s*p.z,-s*p.x+c*p.z);
+  // Project onto a fixed-pitch orthographic camera.
+  float sy=(p.y-0.16)*0.85-rotated.y*0.527;
+  float towards=(p.y-0.16)*0.527+rotated.y*0.85;
+  gl_Position=vec4(rotated.x*u_scale.x,sy*u_scale.y,-towards*0.35,1.0);
+  v_normal=normalize(vec3(a_normal.x,a_normal.y/u_depth,a_normal.z));
+  v_height=a_point.y;
+}
+</script>
+<script type="x-shader/x-fragment" id="fragment">
+precision mediump float;
+uniform vec3 u_ink;
+varying vec3 v_normal;
+varying float v_height;
+void main(){
+  float light=max(dot(normalize(v_normal),normalize(vec3(-0.52,0.95,0.31))),0.0);
+  float band=abs(fract(v_height*16.0+0.5)-0.5);
+  float contour=(1.0-smoothstep(0.015,0.10,band))*step(0.015,v_height);
+  vec3 pigment=u_ink*(0.55+0.72*light);
+  pigment=mix(pigment,vec3(0.88,0.89,0.67),contour*0.70);
+  gl_FragColor=vec4(pigment,1.0);
+}
+</script>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const stage=byId("stage"), still=byId("still"), view=byId("view");
+const ink=byId("ink"), depth=byId("depth"), turn=byId("turn");
+const swatches={fern:[0.28,0.46,0.31],clay:[0.65,0.33,0.20],blue:[0.19,0.37,0.51]};
+const resolution=32;
+function hill(x,z){
+  const peak=(cx,cz,wx,wz,h)=>h*Math.exp(-((x-cx)**2/wx+(z-cz)**2/wz));
+  return 0.035+peak(-0.32,0.18,0.32,0.12,0.73)+peak(0.33,-0.19,0.16,0.22,0.65)+0.06*(1+Math.sin(5*x-3*z))*Math.exp(-x*x-z*z);
+}
+function buildPlate(n){
+  const points=[],normals=[],indices=[];
+  const put=(x,y,z,nx,ny,nz)=>{points.push(x,y,z);normals.push(nx,ny,nz);return points.length/3-1};
+  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+    const x=2*i/n-1,z=1.56*j/n-0.78,e=0.002;
+    const dx=(hill(x+e,z)-hill(x-e,z))/(2*e),dz=(hill(x,z+e)-hill(x,z-e))/(2*e);
+    const k=put(x,hill(x,z),z,-dx,1,-dz);
+    if(i<n&&j<n)indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);
+  }
+  const edge=(ax,az,bx,bz,nx,nz)=>{
+    for(let i=0;i<n;i++){
+      const t=i/n,u=(i+1)/n;
+      const x=ax+(bx-ax)*t,z=az+(bz-az)*t,xx=ax+(bx-ax)*u,zz=az+(bz-az)*u;
+      const k=put(x,hill(x,z),z,nx,0,nz);
+      put(xx,hill(xx,zz),zz,nx,0,nz);put(x,-0.14,z,nx,0,nz);put(xx,-0.14,zz,nx,0,nz);
+      indices.push(k,k+1,k+2,k+1,k+3,k+2);
+    }
+  };
+  edge(-1,-0.78,1,-0.78,0,-1);edge(1,-0.78,1,0.78,1,0);
+  edge(1,0.78,-1,0.78,0,1);edge(-1,0.78,-1,-0.78,-1,0);
+  return {points:new Float32Array(points),normals:new Float32Array(normals),indices:new Uint16Array(indices)};
+}
+const mesh=buildPlate(resolution);
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const limited=()=>Boolean(reduced.matches||navigator.connection?.saveData||(navigator.deviceMemory&&navigator.deviceMemory<=2));
+let gl=null,program=null,uniforms={},frame=0,visible=false,webglFailed=false,lastSize=0;
+function initGL(){
+  gl=stage.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:"low-power"});
+  if(!gl)return false;
+  function shader(type,id){
+    const sh=gl.createShader(type);gl.shaderSource(sh,byId(id).textContent);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error("Shader compile failed");
+    return sh;
+  }
+  program=gl.createProgram();
+  const vs=shader(gl.VERTEX_SHADER,"vertex"),fs=shader(gl.FRAGMENT_SHADER,"fragment");
+  gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+  gl.deleteShader(vs);gl.deleteShader(fs);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error("Program link failed");
+  gl.useProgram(program);
+  function attribute(name,data){
+    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    const loc=gl.getAttribLocation(program,name);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(loc);
+  }
+  attribute("a_point",mesh.points);attribute("a_normal",mesh.normals);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
+  for(const name of ["u_yaw","u_depth","u_scale","u_ink"])uniforms[name]=gl.getUniformLocation(program,name);
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);return true;
+}
+function viewScale(w,h){const unit=Math.min(w/3.0,h/1.88);return [2*unit/w,2*unit/h]}
+function dimensions(canvas,dpr){
+  const w=Math.max(1,Math.round(view.clientWidth*dpr)),h=Math.max(1,Math.round(view.clientHeight*dpr));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  return [w,h];
+}
+function drawGL(){
+  const [w,h]=dimensions(stage,Math.min(devicePixelRatio||1,1.5));
+  gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(uniforms.u_yaw,Number(turn.value)*Math.PI/180);gl.uniform1f(uniforms.u_depth,Number(depth.value)/70);
+  gl.uniform2fv(uniforms.u_scale,viewScale(w,h));gl.uniform3fv(uniforms.u_ink,swatches[ink.value]);
+  gl.drawElements(gl.TRIANGLES,mesh.indices.length,gl.UNSIGNED_SHORT,0);
+}
+const posterMesh=buildPlate(16);
+function drawPoster(){
+  const ctx=still.getContext("2d");if(!ctx)return;
+  const [w,h]=dimensions(still,1),[xs,ys]=viewScale(w,h),angle=Number(turn.value)*Math.PI/180;
+  const d=Number(depth.value)/70,c=Math.cos(angle),s=Math.sin(angle),p=posterMesh.points,vertices=[];
+  for(let i=0;i<p.length;i+=3){
+    const x=p[i],y=(p[i+1]>0?p[i+1]*d:p[i+1])-0.16,z=p[i+2],rz=-s*x+c*z;
+    vertices.push([(1+(c*x+s*z)*xs)*w/2,(1-(y*0.85-rz*0.527)*ys)*h/2,y*0.527+rz*0.85]);
+  }
+  const faces=[],idx=posterMesh.indices;
+  for(let i=0;i<idx.length;i+=3){
+    const a=idx[i],b=idx[i+1],c=idx[i+2];
+    faces.push({a,b,c,order:vertices[a][2]+vertices[b][2]+vertices[c][2]});
+  }
+  faces.sort((a,b)=>a.order-b.order);ctx.clearRect(0,0,w,h);
+  for(const f of faces){
+    const i=f.a*3,n=posterMesh.normals,nx=n[i],ny=n[i+1]/d,nz=n[i+2];
+    const brightness=0.55+0.64*Math.max(0,(-0.52*nx+0.95*ny+0.31*nz)/Math.hypot(nx,ny,nz));
+    const rgb=swatches[ink.value].map(v=>Math.min(255,Math.round(v*brightness*255)));
+    ctx.fillStyle="rgb("+rgb.join(",")+")";ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=0.65;
+    ctx.beginPath();ctx.moveTo(...vertices[f.a].slice(0,2));ctx.lineTo(...vertices[f.b].slice(0,2));ctx.lineTo(...vertices[f.c].slice(0,2));ctx.closePath();ctx.fill();ctx.stroke();
+  }
+}
+function draw(){
+  frame=0;if(!visible||document.hidden)return;
+  if(!limited()&&!gl&&!webglFailed){try{webglFailed=!initGL()}catch{webglFailed=true}}
+  const live=Boolean(gl&&!webglFailed&&!limited());
+  stage.hidden=!live;still.hidden=live;byId("renderMode").textContent=live?"3D plate":"Still plate";
+  if(live)drawGL();else drawPoster();
+}
+function schedule(){if(!frame&&!document.hidden&&visible)frame=requestAnimationFrame(draw)}
+function update(){byId("depthOut").value=depth.value+"%";byId("turnOut").value=turn.value.replace("-","−")+"°";schedule()}
+for(const field of [ink,turn,depth])field.addEventListener("input",update);
+byId("reset").addEventListener("click",()=>{ink.value="fern";turn.value="-32";depth.value="70";update()});
+let drag=null;
+for(const canvas of [stage,still]){
+  canvas.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,start:Number(turn.value)};canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener("pointermove",e=>{if(drag?.id!==e.pointerId)return;const raw=drag.start+(e.clientX-drag.x)*0.62;turn.value=String(Math.round(((raw+180)%360+360)%360-180));update()});
+  canvas.addEventListener("lostpointercapture",()=>{drag=null});
+}
+stage.addEventListener("webglcontextlost",e=>{e.preventDefault();webglFailed=true;gl=null;schedule()});
+stage.addEventListener("webglcontextrestored",()=>{webglFailed=false;schedule()});
+if("IntersectionObserver" in window){new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;schedule()}).observe(view)}
+else{visible=true;schedule()}
+if("ResizeObserver" in window)new ResizeObserver(schedule).observe(view);else window.addEventListener("resize",schedule);
+reduced.addEventListener("change",schedule);document.addEventListener("visibilitychange",schedule);
+</script>
+</body></html>

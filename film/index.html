@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181922"><meta name="description" content="Explore six original fictional shorts, check screening details and save your festival shortlist.">
+<title>Afterframe — Student Shorts</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./programme.js"></script><script defer src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#programme">Skip to programme</a>
+<header class="mast"><div class="brand"><span class="aperture" aria-hidden="true"></span>Afterframe</div><span class="series">Independent student cinema</span></header>
+<main>
+<section class="intro" aria-labelledby="title">
+  <div><p class="eyebrow">Short film programme</p><h1 id="title">One evening.<br><em>Six shorts.</em></h1>
+  <p class="summary">Explore the screenings and keep a personal list of films to catch.</p></div>
+  <div class="marquee" aria-hidden="true"><span class="reel"></span></div>
+</section>
+<section id="programme" aria-labelledby="programme-title" tabindex="-1">
+  <div class="section-heading"><div><h2 id="programme-title">The programme</h2><p>All times are local to the festival.</p></div>
+  <div class="views" role="group" aria-label="Programme view"><button type="button" id="all" aria-pressed="true">All films</button><button type="button" id="saved" aria-pressed="false">Favourites <span id="total">0</span></button></div></div>
+  <div class="search-row"><label for="q">Search films</label><input id="q" type="search" placeholder="Title, director, genre or language" autocomplete="off" spellcheck="false"></div>
+  <p id="result" class="result" aria-live="polite" aria-atomic="true"></p>
+  <p id="storage-note" hidden>Browser storage is unavailable. Your shortlist will last for this visit.</p>
+  <div id="cards" class="grid"></div>
+  <div id="empty" hidden><h3 id="empty-title"></h3><p id="empty-copy"></p><button class="solid" id="reset" type="button"></button></div>
+</section></main>
+<footer>Afterframe Student Shorts <span>Fictional festival programme</span></footer>
+<dialog id="details" aria-labelledby="detail-title" aria-describedby="logline">
+  <form method="dialog"><button class="close" autofocus>Close details</button></form>
+  <p class="eyebrow" id="detail-genre"></p><h2 id="detail-title"></h2>
+  <p id="logline"></p><dl id="facts"></dl>
+  <button id="detail-save" class="solid" type="button"></button><p id="detail-status" class="sr" role="status"></p>
+</dialog>
+<p id="notice" class="sr" role="status"></p><noscript>Enable JavaScript to search the programme and save films.</noscript>
+</body></html>
